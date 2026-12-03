@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>生活通</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#home" aria-label="生活通首页">生活通</a>
+      <nav aria-label="主导航">
+        <a href="#community" data-area="community">社区讨论</a>
+        <a href="#hall" data-area="teams">组个队</a>
+        <a href="#mine" data-area="teams">我的队伍</a>
+        <a href="#reports" data-area="community" hidden>举报处理</a>
+      </nav>
+      <label class="identity">演示身份
+        <select id="identity">
+          <option>小禾</option><option>小舟</option><option>小竹</option><option>管理员</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main id="app"></main>
+  <footer>本机演示 · 切换身份体验成员与管理员操作。记录保存在当前浏览器。</footer>
+</body>
+</html>
