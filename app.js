@@ -98,13 +98,18 @@ function interestBadges(item) {
   return (item.interests || []).map(value => `<span class="tag">${escape(value)}</span>`).join(' ');
 }
 function teamCard(item) {
-  return `<article class="panel">
-    <span class="tag">${escape(item.type)}</span>
+  return `<article class="panel listing">
+    <div class="listing-top">
+      <span class="tag category">${escape(item.type)}</span>
+      <span class="status${open(item) ? ' status-open' : ''}">${teamStatus(item)}</span>
+    </div>
     <h2><a href="#team/${item.id}">${escape(item.title)}</a></h2>
-    <p>${escape(item.goal)}</p>
-    ${item.place ? `<p class="meta">${escape(item.place)} · ${escape(item.time)}</p>` : ''}
-    <div class="meta">${escape(item.role)}　${teamStatus(item)}　报名截止 ${escape(item.due)}</div>
-    ${interestBadges(item)}
+    <p class="excerpt">${escape(item.goal)}</p>
+    <div class="listing-meta meta">
+      <span>${item.place ? `${escape(item.place)} · ` : ''}${escape(item.time)}</span>
+      <span>${escape(item.role)} · 报名截止 ${escape(item.due)}</span>
+    </div>
+    ${item.interests?.length ? `<div class="interest-tags">${interestBadges(item)}</div>` : ''}
   </article>`;
 }
 function home() {
@@ -112,37 +117,64 @@ function home() {
     <h1>校园生活</h1>
   </section>
   <div class="home-links">
-    <a class="home-link" href="#community">
+    <a class="home-link home-community" href="#community">
+      <span class="home-art chat-art" aria-hidden="true">
+        <span class="chat chat-back"></span>
+        <span class="chat chat-front"></span>
+      </span>
       <h2>社区讨论</h2>
+      <span class="home-enter" aria-hidden="true">进入 <span>→</span></span>
     </a>
-    <a class="home-link" href="#hall">
+    <a class="home-link home-teams" href="#hall">
+      <span class="home-art people-art" aria-hidden="true">
+        <span class="person person-back"></span>
+        <span class="person person-front"></span>
+      </span>
       <h2>组个队</h2>
+      <span class="home-enter" aria-hidden="true">进入 <span>→</span></span>
     </a>
   </div>`;
 }
 
+const avatarColors = { 小禾: 'green', 小舟: 'blue', 小竹: 'rose', 管理员: 'ink' };
+function avatar(author) {
+  const tone = Object.hasOwn(avatarColors, author) ? avatarColors[author] : 'green';
+  return `<span class="feed-avatar avatar-${tone}" aria-hidden="true">${escape(author.slice(-1))}</span>`;
+}
+function communityPost(item) {
+  const target = `#topic/${item.id}`;
+  return `<article class="feed-post">
+    ${avatar(item.author)}
+    <div class="feed-content">
+      <div class="feed-byline">
+        <strong>${escape(item.author)}</strong>
+        <time datetime="${new Date(item.updated).toISOString()}">${timeLabel(item.updated)}</time>
+      </div>
+      <h2><a href="${target}">${escape(item.title)}</a></h2>
+      <p class="copy excerpt">${escape(item.body)}</p>
+      <div class="feed-actions">
+        <a class="feed-reply" href="${target}"><span class="reply-icon" aria-hidden="true"></span>${item.replies.length} 条回复</a>
+        <span class="tag category">${escape(item.tag)}</span>
+      </div>
+    </div>
+  </article>`;
+}
 function community() {
   const sorted = data.topics
     .filter(item => !item.hidden && (!filters.tag || item.tag === filters.tag))
     .sort((a, b) => b.updated - a.updated);
-  const cards = sorted.map(item => {
-    return `<article class="panel">
-      <span class="tag">${escape(item.tag)}</span>
-      <h2><a href="#topic/${item.id}">${escape(item.title)}</a></h2>
-      <p class="excerpt">${escape(item.body)}</p>
-      <div class="meta">${escape(item.author)}　${item.replies.length} 条回复
-        　最近活动 ${timeLabel(item.updated)}</div>
-    </article>`;
-  });
-  return `<section class="hero">
-    <h1>自由社区</h1>
-    <p>提问、分享经验，聊聊校园里的事。</p>
-  </section>
-  <div class="row">
-    <label>话题标签 <select data-filter="tag">${options(tags, filters.tag, '全部标签')}</select></label>
-    ${action('发布主题', 'new-topic', true)}
-  </div>
-  ${cards.join('') || empty('这个标签下暂时没有帖子。')}`;
+  return `<div class="community-layout">
+    <section class="community-feed" aria-labelledby="community-heading">
+      <div class="feed-heading row">
+        <h1 id="community-heading">自由社区</h1>
+        ${action('发布主题', 'new-topic', true)}
+      </div>
+      ${sorted.map(communityPost).join('') || empty('这个标签下暂时没有帖子。')}
+    </section>
+    <aside class="community-filter">
+      <label>话题标签 <select data-filter="tag">${options(tags, filters.tag, '全部标签')}</select></label>
+    </aside>
+  </div>`;
 }
 function newTopic() {
   return `<a class="back" href="#community">返回社区讨论</a>
@@ -157,10 +189,16 @@ function newTopic() {
 function topicDetail(item) {
   const alreadyReported = data.reports.some(report => report.topicId === item.id && report.author === me());
   return `<a class="back" href="#community">返回社区讨论</a>
-  <article class="panel">
-    <span class="tag">${escape(item.tag)}</span>
+  <article class="panel topic-thread">
+    <div class="thread-author">
+      ${avatar(item.author)}
+      <div class="feed-byline">
+        <strong>${escape(item.author)}</strong>
+        <time datetime="${new Date(item.created).toISOString()}">${timeLabel(item.created)}</time>
+      </div>
+    </div>
+    <span class="tag category">${escape(item.tag)}</span>
     <h1>${escape(item.title)}</h1>
-    <div class="meta">${escape(item.author)}　${timeLabel(item.created)}</div>
     <p class="copy">${escape(item.body)}</p>
     ${item.author === me() || isAdmin() ? '' : alreadyReported
       ? '<span class="meta">你已举报该主题</span>'
@@ -170,11 +208,15 @@ function topicDetail(item) {
           <button>提交举报</button>
         </form></details>`}
   </article>
-  <section aria-label="回复">
+  <section class="thread-replies" aria-label="回复">
     <h2>回复（${item.replies.length}）</h2>
-    ${item.replies.map(reply => `<article class="panel">
-      <div class="meta">${escape(reply.author)}　${timeLabel(reply.created)}</div>
-      <p class="copy">${escape(reply.body)}</p>
+    ${item.replies.map(reply => `<article class="feed-post">
+      ${avatar(reply.author)}
+      <div class="feed-content">
+        <div class="feed-byline"><strong>${escape(reply.author)}</strong>
+          <time datetime="${new Date(reply.created).toISOString()}">${timeLabel(reply.created)}</time></div>
+        <p class="copy">${escape(reply.body)}</p>
+      </div>
     </article>`).join('') || empty('暂无回复。')}
     <form class="panel" id="reply">
       <label>回复内容<textarea name="body" required maxlength="800"></textarea></label>
@@ -189,15 +231,15 @@ function hall() {
     (!filters.role || item.role === filters.role && open(item)) &&
     (!filters.interest || item.interests?.includes(filters.interest)) &&
     (!filters.openOnly || open(item)));
-  return `<div class="row"><h1>组个队</h1>${action('发布招募', 'recruit', true)}</div>
-  <div class="panel actions">
+  return `<section class="hero row"><h1>组个队</h1>${action('发布招募', 'recruit', true)}</section>
+  <div class="panel filters">
     <label>招募类型 <select data-filter="type">${options(types, filters.type, '全部类型')}</select></label>
     <label>兴趣 <select data-filter="interest">${options(interests, filters.interest, '全部兴趣')}</select></label>
     <label>我的意向 <select data-filter="role">${options([...roles, companionRole], filters.role, '全部角色')}</select></label>
-    <label><input type="checkbox" data-filter="openOnly"${filters.openOnly ? ' checked' : ''}> 仅看招募中</label>
+    <label class="check-filter"><input type="checkbox" data-filter="openOnly"${filters.openOnly ? ' checked' : ''}> 仅看招募中</label>
   </div>
   ${filters.role ? `<p class="meta">只显示仍在招募「${escape(filters.role)}」的队伍。</p>` : ''}
-  ${list.map(teamCard).join('') || empty('暂无符合条件的队伍。')}`;
+  ${list.length ? `<div class="listing-grid">${list.map(teamCard).join('')}</div>` : empty('暂无符合条件的队伍。')}`;
 }
 function recruit() {
   return `<a class="back" href="#hall">返回组队大厅</a>
@@ -219,7 +261,7 @@ function recruit() {
 }
 function mine() {
   const list = data.teams.filter(item => item.owner === me() || item.apps.some(app => app.name === me()));
-  return `<h1>我的队伍</h1>${list.map(teamCard).join('') || empty('你还没有发布招募或申请加入队伍。')}`;
+  return `<h1>我的队伍</h1>${list.length ? `<div class="listing-grid">${list.map(teamCard).join('')}</div>` : empty('你还没有发布招募或申请加入队伍。')}`;
 }
 function teamDetail(item) {
   const application = item.apps.find(app => app.name === me());
@@ -247,7 +289,7 @@ function teamDetail(item) {
     <p class="meta">发起人 ${escape(item.owner)}　${escape(item.time)}　报名截止 ${escape(item.due)}</p>
     ${item.place ? `<p class="meta">活动区域 ${escape(item.place)}</p>` : ''}
     ${interestBadges(item)}
-    <p><b>${escape(item.role)}</b>　${teamStatus(item)}</p>
+    <p class="team-state"><b>${escape(item.role)}</b><span class="status${open(item) ? ' status-open' : ''}">${teamStatus(item)}</span></p>
   </article>${content}`;
 }
 function reports() {
@@ -283,7 +325,7 @@ function render() {
     if (link.hash === `#${section}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  document.body.classList.toggle('home-page', page === 'home');
+  document.body.dataset.area = page === 'home' ? 'home' : area;
   root.innerHTML = (notice ? `<p class="notice" role="status">${escape(notice)}</p>` : '') +
     (view || `<h1>页面暂不可用</h1>${action('返回首页', 'home')}`);
 }
